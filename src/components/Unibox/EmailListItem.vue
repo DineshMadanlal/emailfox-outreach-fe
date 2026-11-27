@@ -100,32 +100,34 @@
         v-if="compactView"
         class="item-compact-content-body ellipsis"
       >
-        <!-- Row 1: Channel Icon + Email + Time -->
+        <!-- Row 1: Name (or Channel Icon + Name if no secondary email) + Time -->
         <div class="compact-header-row">
           <div class="compact-email-wrapper">
-            <!-- Email -->
-            <LocalSvgIcon
-              v-if="hasEmailChannel"
+            <template v-if="!secondaryEmail">
+              <!-- Email -->
+              <LocalSvgIcon
+                v-if="hasEmailChannel"
 
-              image="mail"
-              class="channel-icon"
-            />
+                image="mail"
+                class="channel-icon"
+              />
 
-            <!-- LinkedIn -->
-            <LocalSvgIcon
-              v-if="hasLinkedinChannel"
-              image="linkedin"
-              class="channel-icon"
-            />
+              <!-- LinkedIn -->
+              <LocalSvgIcon
+                v-if="hasLinkedinChannel"
+                image="linkedin"
+                class="channel-icon"
+              />
+            </template>
 
-            <!-- Contact Email -->
+            <!-- Primary Name (or email fallback) -->
             <span
               class="contact-name-text ellipsis"
               :class="{ 'text-unread': isUnread }"
 
-              :title="contactEmail"
+              :title="primaryDisplayName"
             >
-              {{ contactEmail }}
+              {{ primaryDisplayName }}
             </span>
           </div>
 
@@ -134,7 +136,32 @@
           </span>
         </div>
 
-        <!-- Row 2: Message Preview with unread dot -->
+        <!-- Row 2: Channel Icon + Email (when name and valid email both exist) -->
+        <div
+          v-if="secondaryEmail"
+          class="compact-email-subrow"
+        >
+          <LocalSvgIcon
+            v-if="hasEmailChannel"
+            image="mail"
+            class="channel-icon"
+          />
+
+          <LocalSvgIcon
+            v-if="hasLinkedinChannel"
+            image="linkedin"
+            class="channel-icon"
+          />
+
+          <span
+            class="contact-email-subtext ellipsis"
+            :title="secondaryEmail"
+          >
+            {{ secondaryEmail }}
+          </span>
+        </div>
+
+        <!-- Row 3: Message Preview with unread dot -->
         <div class="subject-snippet-line flex items-center no-wrap">
           <span
             v-if="isUnread"
@@ -200,13 +227,22 @@
                 class="channel-icon"
               />
 
-              <!-- Contact Email -->
+              <!-- Primary Name (or email fallback) -->
               <span
                 class="contact-name-text ellipsis"
                 :class="{ 'text-unread': isUnread }"
-                :title="contactEmail"
+                :title="primaryDisplayName"
               >
-                {{ contactEmail }}
+                {{ primaryDisplayName }}
+              </span>
+
+              <!-- Secondary Email (when name exists and email is not example.com) -->
+              <span
+                v-if="secondaryEmail"
+                class="contact-email-subtext ellipsis"
+                :title="secondaryEmail"
+              >
+                {{ secondaryEmail }}
               </span>
             </div>
 
@@ -360,23 +396,47 @@ export default defineComponent({
       return typeof result?.confidence === 'number' ? result.confidence : null;
     });
 
-    // Contact Email (Primary identifier)
-    const contactEmail = computed(() => {
+    // Full name from first_name & last_name
+    const contactName = computed(() => {
       const e = props.emailJson;
-      return e.contact_email
-        || e.sender
-        || 'Unknown';
+      const first = e.first_name ? e.first_name.trim() : '';
+      const last = e.last_name ? e.last_name.trim() : '';
+      return `${first} ${last}`.trim();
     });
 
-    // Contact initial letter (Derived from contact_email)
+    // Raw contact email
+    const rawEmail = computed(() => {
+      const e = props.emailJson;
+      return e.contact_email || e.sender || '';
+    });
+
+    const isPlaceholderEmail = computed(() => /example\.com/i.test(rawEmail.value));
+
+    // Primary display: Full name if present, else email fallback (even if example.com)
+    const primaryDisplayName = computed(() => {
+      if (contactName.value) {
+        return contactName.value;
+      }
+      return rawEmail.value || 'Unknown';
+    });
+
+    // Secondary email: Only shown if name exists and email does not include example.com
+    const secondaryEmail = computed(() => {
+      if (contactName.value && rawEmail.value && !isPlaceholderEmail.value) {
+        return rawEmail.value;
+      }
+      return '';
+    });
+
+    // Contact initial letter (Derived from primaryDisplayName)
     const contactInitial = computed(() => {
-      const em = contactEmail.value.trim();
-      return em ? em.charAt(0).toUpperCase() : 'U';
+      const str = primaryDisplayName.value.trim();
+      return str ? str.charAt(0).toUpperCase() : 'U';
     });
 
-    // Deterministic avatar style palette based on contactEmail
+    // Deterministic avatar style palette based on primary identifier
     const avatarPaletteStyle = computed(() => {
-      const str = contactEmail.value || 'A';
+      const str = rawEmail.value || primaryDisplayName.value || 'A';
       let charCodeSum = 0;
       for (let i = 0; i < str.length; i += 1) {
         charCodeSum += str.charCodeAt(i);
@@ -388,10 +448,10 @@ export default defineComponent({
       };
     });
 
-    // Profile picture URL (Gravatar fallback)
+    // Profile picture URL (Gravatar fallback, skipped for example.com)
     const profilePicUrl = computed(() => {
-      if (contactEmail.value) {
-        return getGravatarUrl(contactEmail.value);
+      if (rawEmail.value && !isPlaceholderEmail.value) {
+        return getGravatarUrl(rawEmail.value);
       }
       return null;
     });
@@ -480,7 +540,8 @@ export default defineComponent({
       isUnread,
       isStarred,
       isReadOnly,
-      contactEmail,
+      primaryDisplayName,
+      secondaryEmail,
       contactInitial,
       profilePicUrl,
       messagePreview,
@@ -597,9 +658,31 @@ export default defineComponent({
         font-weight: 500;
         color: $grey;
 
-        max-width: 140px;
+        max-width: 175px;
         &.text-unread {
           color: $primary;
+        }
+      }
+
+      .compact-email-subrow {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin-top: 2px;
+        margin-bottom: 2px;
+        min-width: 0;
+
+        .channel-icon {
+          width: 14px;
+          height: 14px;
+          flex-shrink: 0;
+        }
+
+        .contact-email-subtext {
+          font-size: 12px;
+          font-weight: 400;
+          color: $grey;
+          line-height: 16px;
         }
       }
 
@@ -674,6 +757,13 @@ export default defineComponent({
               &.text-unread {
                 color: $primary;
               }
+            }
+
+            .contact-email-subtext {
+              font-size: 13px;
+              font-weight: 400;
+              color: $grey;
+              max-width: 260px;
             }
           }
         }
@@ -776,6 +866,10 @@ export default defineComponent({
     border-radius: 6px;
     margin-right: 14px;
     flex-shrink: 0;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
 
     :deep(.q-img__content) {
       display: flex;

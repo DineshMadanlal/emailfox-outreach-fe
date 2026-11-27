@@ -97,6 +97,11 @@
             v-for="msg in group.messages"
             :key="msg.id"
             class="timeline-message-item"
+            :class="{
+              'is-outgoing': !msg.isReceived,
+              'is-incoming': msg.isReceived,
+              'is-grouped': msg.isGrouped,
+            }"
           >
             <!-- Avatar Initial -->
             <div
@@ -108,7 +113,10 @@
 
             <!-- Message Details -->
             <div class="timeline-message-details">
-              <div class="timeline-message-header">
+              <div
+                v-if="!msg.isGrouped"
+                class="timeline-message-header"
+              >
                 <span class="sender-name">
                   {{ msg.senderDisplayName }}
                 </span>
@@ -118,20 +126,23 @@
                 </span>
               </div>
 
-              <!-- Text Body -->
-              <div
-                v-if="msg.messageBody"
-                class="timeline-message-body"
-              >
-                {{ msg.messageBody }}
-              </div>
+              <!-- Bubble Body -->
+              <div class="timeline-message-bubble">
+                <!-- Text Body -->
+                <div
+                  v-if="msg.messageBody"
+                  class="timeline-message-body"
+                >
+                  {{ msg.messageBody }}
+                </div>
 
-              <!-- Attachments Section -->
-              <MessageCardAttachments
-                v-if="msg.attachments?.length"
-                :attachments="msg.attachments"
-                class="timeline-message-attachments"
-              />
+                <!-- Attachments Section -->
+                <MessageCardAttachments
+                  v-if="msg.attachments?.length"
+                  :attachments="msg.attachments"
+                  class="timeline-message-attachments"
+                />
+              </div>
             </div>
           </div>
         </div>
@@ -445,6 +456,7 @@ export default defineComponent({
 
         const item = {
           id: msg.id || msg.message_id || `msg-${Math.random()}`,
+          isReceived,
           senderDisplayName: senderName,
           senderInitial,
           avatarPaletteStyle,
@@ -461,7 +473,18 @@ export default defineComponent({
           });
         }
 
-        groupsMap.get(dateKey).messages.push(item);
+        const groupMessages = groupsMap.get(dateKey).messages;
+        const prevMsg = groupMessages[groupMessages.length - 1];
+        const msgTimeMs = new Date(dateVal).getTime();
+        const isWithin5Min = prevMsg && Math.abs(msgTimeMs - prevMsg.timestampMs) <= 5 * 60 * 1000;
+        const isSameSender = prevMsg
+          && prevMsg.isReceived === isReceived
+          && prevMsg.senderDisplayName === senderName;
+
+        item.isGrouped = Boolean(isSameSender && isWithin5Min);
+        item.timestampMs = msgTimeMs;
+
+        groupMessages.push(item);
       });
 
       return Array.from(groupsMap.values());
@@ -791,29 +814,76 @@ export default defineComponent({
       }
 
       .timeline-messages-list {
-        padding: 8px 0;
+        padding: 12px 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
 
         .timeline-message-item {
           display: flex;
           align-items: flex-start;
-          gap: 12px;
-          padding: 12px 20px;
+          gap: 10px;
+          max-width: 82%;
+
+          &.is-incoming {
+            align-self: flex-start;
+
+            .timeline-message-details {
+              align-items: flex-start;
+
+              .timeline-message-bubble {
+                background-color: rgba($color: var(--grey-50-rgb), $alpha: 0.65);
+                border: 1px solid $grey-50;
+                border-radius: 2px 12px 12px 12px;
+              }
+            }
+          }
+
+          &.is-outgoing {
+            align-self: flex-end;
+            flex-direction: row-reverse;
+
+            .timeline-message-details {
+              align-items: flex-end;
+
+              .timeline-message-bubble {
+                background-color: rgba($color: var(--primary-rgb), $alpha: 0.08);
+                border: 1px solid rgba($color: var(--primary-rgb), $alpha: 0.14);
+                border-radius: 12px 2px 12px 12px;
+              }
+            }
+          }
+
+          &.is-grouped {
+            margin-top: -10px;
+
+            .timeline-avatar {
+              visibility: hidden;
+            }
+
+            &.is-incoming .timeline-message-details .timeline-message-bubble,
+            &.is-outgoing .timeline-message-details .timeline-message-bubble {
+              border-radius: 12px;
+            }
+          }
 
           .timeline-avatar {
-            width: 36px;
-            height: 36px;
-            min-width: 36px;
+            width: 32px;
+            height: 32px;
+            min-width: 32px;
             border-radius: 50%;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 14px;
+            font-size: 13px;
             font-weight: 600;
             user-select: none;
+            margin-top: 2px;
           }
 
           .timeline-message-details {
-            flex: 1;
+            display: flex;
+            flex-direction: column;
             min-width: 0;
 
             .timeline-message-header {
@@ -823,33 +893,38 @@ export default defineComponent({
               margin-bottom: 4px;
 
               .sender-name {
-                font-size: 14px;
+                font-size: 12px;
                 font-weight: 600;
-                color: $black;
+                color: $grey-800;
               }
 
               .header-dot {
-                font-size: 12px;
+                font-size: 11px;
                 color: $grey-400;
               }
 
               .message-time {
-                font-size: 13px;
+                font-size: 12px;
                 color: $grey;
                 line-height: 16px;
               }
             }
 
-            .timeline-message-body {
-              font-size: 14px;
-              line-height: 20px;
-              color: $black;
-              white-space: pre-wrap;
-              word-break: break-word;
-            }
+            .timeline-message-bubble {
+              padding: 10px 14px;
+              max-width: 100%;
 
-            .timeline-message-attachments {
-              padding: 8px 0 0 0;
+              .timeline-message-body {
+                font-size: 14px;
+                line-height: 20px;
+                color: $black;
+                white-space: pre-wrap;
+                word-break: break-word;
+              }
+
+              .timeline-message-attachments {
+                padding: 8px 0 0 0;
+              }
             }
           }
         }

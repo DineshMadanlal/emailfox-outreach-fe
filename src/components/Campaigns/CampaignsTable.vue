@@ -850,26 +850,42 @@ export default defineComponent({
     };
 
     const getRepliesStats = (row) => {
-      if (row?.reply_rate !== undefined) {
-        return {
-          value: getNumeralAmount(row.replies || 0),
-          rate: row.reply_rate || 0,
-        };
-      }
-
       const stats = row?.stats || {};
+      const contactStats = row?.contact_stats || {};
+
       const totalReplies = (stats.email_replies || 0) + (stats.li_replies || 0);
       const totalSent = (stats.email_sent || 0)
         + (stats.li_messages_sent || 0)
         + (stats.li_inmails_sent || 0);
+      const totalContacts = row?.total_no_contacts || contactStats.total_contacts || 0;
 
-      const rate = totalSent > 0 ? findPercentage({
-        part: totalReplies,
-        whole: totalSent,
-      }) : 0;
+      // Unique leads who replied (from contact_stats)
+      const repliedLeads = contactStats.replied_count !== undefined
+        ? contactStats.replied_count
+        : totalReplies;
+
+      // Lower limit rule: if totalSent < totalContacts
+      // use totalSent; if totalSent > totalContacts use totalContacts
+      let denominator = 0;
+      if (totalContacts > 0 && totalSent > 0) {
+        denominator = Math.min(totalSent, totalContacts);
+      } else {
+        denominator = totalContacts || totalSent || 0;
+      }
+
+      let rate = 0;
+      if (denominator > 0) {
+        const rawRate = findPercentage({
+          part: repliedLeads,
+          whole: denominator,
+        });
+        rate = Math.min(100, rawRate);
+      } else if (row?.reply_rate !== undefined) {
+        rate = Math.min(100, row.reply_rate || 0);
+      }
 
       return {
-        value: getNumeralAmount(totalReplies),
+        value: getNumeralAmount(repliedLeads),
         rate,
       };
     };
@@ -885,7 +901,8 @@ export default defineComponent({
       const stats = row?.stats || {};
       const totalPositive = (stats.email_positive_replies || 0)
         + (stats.li_positive_replies || 0);
-      const totalReplies = (stats.email_replies || 0) + (stats.li_replies || 0);
+
+      const totalReplies = getRepliesStats(row).value;
 
       const rate = totalReplies > 0 ? findPercentage({
         part: totalPositive,

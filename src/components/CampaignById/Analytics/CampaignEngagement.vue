@@ -75,7 +75,23 @@ export default defineComponent({
       const positiveReplies = (stats.email_positive_replies
         || 0) + (stats.li_positive_replies || 0);
 
-      const replyRate = findPercentage({ part: totalReplies, whole: outreachActions });
+      const totalContacts = props.campaignByIdJson?.total_no_contacts
+        || props.campaignByIdJson?.contact_stats?.total_contacts
+        || 0;
+      const repliedLeads = props.campaignByIdJson?.contact_stats?.replied_count !== undefined
+        ? props.campaignByIdJson.contact_stats.replied_count
+        : totalReplies;
+
+      let overviewDenom = outreachActions;
+      if (totalContacts > 0 && outreachActions > 0) {
+        overviewDenom = Math.min(outreachActions, totalContacts);
+      } else {
+        overviewDenom = totalContacts || outreachActions || 0;
+      }
+
+      const replyRate = overviewDenom > 0
+        ? Math.min(100, findPercentage({ part: repliedLeads, whole: overviewDenom }))
+        : 0;
       const positiveRate = findPercentage({ part: positiveReplies, whole: totalReplies });
 
       return [
@@ -119,9 +135,25 @@ export default defineComponent({
 
       const delivered = Math.max(0, emailSent - emailBounces);
 
+      const totalContacts = props.campaignByIdJson?.total_no_contacts
+        || props.campaignByIdJson?.contact_stats?.total_contacts
+        || 0;
+      const repliedLeads = props.campaignByIdJson?.contact_stats?.replied_count !== undefined
+        ? props.campaignByIdJson.contact_stats.replied_count
+        : emailReplies;
+
+      let emailDenom = emailSent;
+      if (totalContacts > 0 && emailSent > 0) {
+        emailDenom = Math.min(emailSent, totalContacts);
+      } else {
+        emailDenom = totalContacts || emailSent || 0;
+      }
+
       const deliveredRate = findPercentage({ part: delivered, whole: emailSent });
       const openedRate = findPercentage({ part: emailOpens, whole: emailSent });
-      const repliedRate = findPercentage({ part: emailReplies, whole: emailSent });
+      const repliedRate = emailDenom > 0
+        ? Math.min(100, findPercentage({ part: repliedLeads, whole: emailDenom }))
+        : 0;
       const positiveRate = findPercentage({ part: emailPositiveReplies, whole: emailReplies });
       const bouncedRate = findPercentage({ part: emailBounces, whole: emailSent });
 

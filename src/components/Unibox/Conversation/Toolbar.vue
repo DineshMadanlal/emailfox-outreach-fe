@@ -180,6 +180,12 @@
         class="contact-header-text ellipsis"
       >
         {{ contactDisplayName }}
+        <span
+          v-if="contactDisplayEmail"
+          class="contact-header-email"
+        >
+          ({{ contactDisplayEmail }})
+        </span>
       </div>
 
       <!--  -->
@@ -323,6 +329,22 @@ export default defineComponent({
       return data.contact_email || '';
     });
 
+    const contactDisplayEmail = computed(() => {
+      const data = props.fetchedData;
+      if (!data) return '';
+
+      const firstName = data.first_name ? data.first_name.trim() : '';
+      const lastName = data.last_name ? data.last_name.trim() : '';
+      const fullName = `${firstName} ${lastName}`.trim();
+      const email = data.contact_email || '';
+
+      if (fullName && email && !/example\.com/i.test(email)) {
+        return email;
+      }
+
+      return '';
+    });
+
     // Check if the current conversation is AI auto-categorised
     const isAiCategorised = computed(() => {
       if (props.fetchedData && typeof props.fetchedData.is_ai_auto_categorised === 'boolean') {
@@ -372,6 +394,7 @@ export default defineComponent({
       isReadOnly,
       isUntrackedReply,
       contactDisplayName,
+      contactDisplayEmail,
       replyCategoriesList,
       currentReplyCategoryId,
       isAiCategorised,
@@ -489,6 +512,13 @@ export default defineComponent({
       font-size: 18px;
       font-weight: 600;
       color: $black;
+
+      .contact-header-email {
+        font-size: 13px;
+        font-weight: 400;
+        color: $grey;
+        margin-left: 4px;
+      }
     }
 
     .campaign-reply-grid {

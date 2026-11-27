@@ -30,6 +30,7 @@
 
     <!-- Main Container -->
     <div
+      ref="scrollContainerRef"
       class="conversation-scroll-container"
     >
       <!-- Loading State -->
@@ -160,7 +161,7 @@
 // vue
 import {
   defineComponent, reactive, toRefs, computed, watch, onMounted,
-  defineAsyncComponent,
+  defineAsyncComponent, ref, nextTick,
 } from 'vue';
 
 // components
@@ -275,7 +276,27 @@ export default defineComponent({
       activeLinkedInReplyMessage: null,
     });
 
+    // refs
+    const scrollContainerRef = ref(null);
+
     // methods
+    const scrollToBottom = () => {
+      nextTick(() => {
+        const applyScroll = () => {
+          let el = scrollContainerRef.value;
+          for (let i = 0; i < 4 && el && el !== document.body; i += 1) {
+            if (el.scrollHeight > el.clientHeight) {
+              el.scrollTop = el.scrollHeight;
+            }
+            el = el.parentElement;
+          }
+        };
+
+        applyScroll();
+        setTimeout(applyScroll, 100);
+      });
+    };
+
     // Fetch conversation message history for contact_mapping_id (tracked) or id (untracked)
     const loadMessages = async () => {
       const thread = props.threadJson;
@@ -313,6 +334,7 @@ export default defineComponent({
         state.fetchedData = null;
       } finally {
         state.isFetchingMessages = false;
+        scrollToBottom();
       }
     };
 
@@ -445,6 +467,9 @@ export default defineComponent({
     });
 
     return {
+      // refs
+      scrollContainerRef,
+
       // state
       ...toRefs(state),
 

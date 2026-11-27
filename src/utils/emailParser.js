@@ -77,6 +77,81 @@ export const splitEmailQuotedHtml = (htmlString = '') => {
       }
     }
 
+    // Fallback check for unstyled/plain HTML quote headers
+    // (e.g. <p>On Wed, ... wrote:</p> or <br>-separated)
+    if (!quoteElement) {
+      const leafQuoteRegex = /^(?:On\s+[\s\S]{5,250}?wrote:|Le\s+[\s\S]{5,250}?a écrit\s*:|Am\s+[\s\S]{5,250}?schrieb\s*:|El\s+[\s\S]{5,250}?escribió\s*:|-{3,}\s*(?:Original Message|Forwarded message|Original Email)\s*-{3,})/i;
+      const fromHeaderRegex = /^From:\s*.+/i;
+      const followHeaderRegex = /^(?:Sent|Date|To|Subject):\s*.+/i;
+
+      const blockEls = doc.body.querySelectorAll('p, div, li');
+      for (let i = 0; i < blockEls.length; i += 1) {
+        const el = blockEls[i];
+        // Only inspect leaf block elements so we don't match outer wrapper containers
+        if (!el.querySelector('p, div')) {
+          const text = (el.textContent || '').trim();
+          if (text) {
+            const firstLine = text.split(/\r?\n/)[0].trim();
+
+            if (leafQuoteRegex.test(firstLine)) {
+              quoteElement = el;
+              break;
+            }
+
+            if (fromHeaderRegex.test(firstLine)) {
+              const nextText = (el.nextElementSibling?.textContent || '').trim();
+              const restLines = text.split(/\r?\n/).slice(1).join('\n').trim();
+              if (followHeaderRegex.test(restLines) || followHeaderRegex.test(nextText)) {
+                quoteElement = el;
+                break;
+              }
+            }
+          }
+        }
+      }
+
+      // If still not found, check for <br>-separated quote header inside a single block element
+      if (!quoteElement) {
+        const brQuoteRegex = /(<br\s*\/?>|\n)\s*((?:On\s+(?:(?!<br|<\/p>|<\/div>)[\s\S]){5,250}?wrote:|Le\s+(?:(?!<br|<\/p>|<\/div>)[\s\S]){5,250}?a écrit\s*:|Am\s+(?:(?!<br|<\/p>|<\/div>)[\s\S]){5,250}?schrieb\s*:|El\s+(?:(?!<br|<\/p>|<\/div>)[\s\S]){5,250}?escribió\s*:|-{3,}\s*(?:Original Message|Forwarded message|Original Email)\s*-{3,})[\s\S]*)/i;
+
+        const candidates = blockEls.length > 0 ? Array.from(blockEls) : [doc.body];
+        for (let i = 0; i < candidates.length; i += 1) {
+          const el = candidates[i];
+          if (el === doc.body || !el.querySelector('p, div')) {
+            const match = el.innerHTML.match(brQuoteRegex);
+            if (match && match.index !== undefined) {
+              const beforeHtml = el.innerHTML.slice(0, match.index).trim();
+              const afterHtml = match[2].trim();
+
+              el.innerHTML = beforeHtml;
+
+              const tag = el === doc.body ? 'div' : el.tagName.toLowerCase();
+              const trailingNodes = [];
+              if (el !== doc.body) {
+                let curr = el.nextElementSibling;
+                while (curr) {
+                  trailingNodes.push(curr);
+                  curr = curr.nextElementSibling;
+                }
+              }
+
+              const trailingHtml = trailingNodes.map((n) => n.outerHTML).join('').trim();
+              trailingNodes.forEach((n) => n.remove());
+
+              const quotedHtml = `<${tag}>${afterHtml}</${tag}>${trailingHtml}`.trim();
+              const mainHtml = doc.body.innerHTML.trim();
+
+              return {
+                mainHtml,
+                quotedHtml,
+                hasQuoted: Boolean(quotedHtml),
+              };
+            }
+          }
+        }
+      }
+    }
+
     if (quoteElement) {
       // Find top-level container of the quote boundary under body
       let topQuoteNode = quoteElement;
