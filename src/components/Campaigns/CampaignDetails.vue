@@ -86,7 +86,7 @@ export default defineComponent({
     flex-shrink: 0;
     transition: all 0.2s ease;
 
-    :deep(.campaign-channel-icon) {
+    .campaign-channel-icon {
       width: 14px;
       height: 14px;
       display: flex;
@@ -95,15 +95,22 @@ export default defineComponent({
     }
 
     &.channel-icon--email {
-      border: 1px solid rgba(var(--warning-rgb), 0.2);
+      border: 1px solid rgba(var(--tertiary-rgb), 0.2);
+      background: linear-gradient(180deg, rgba(var(--tertiary-rgb), 0.05) 0%, $white 100%);
+
+      :deep(.campaign-channel-icon) {
+        @include svg-icon-stroke('path, rect', $tertiary);
+      }
     }
 
     &.channel-icon--linkedin {
       border: 1px solid rgba(var(--primary-rgb), 0.2);
+      background: linear-gradient(180deg, rgba(var(--primary-rgb), 0.05) 0%, $white 100%);
     }
 
     &.channel-icon--multi {
       border: 1px solid rgba(var(--tertiary-rgb), 0.2);
+      background: linear-gradient(180deg, rgba(var(--tertiary-rgb), 0.05) 0%, $white 100%);
     }
   }
 
