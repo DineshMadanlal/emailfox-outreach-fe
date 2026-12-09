@@ -291,12 +291,14 @@ export default defineComponent({
         spf_pass,
         dkim_pass,
         dmarc_pass,
+        mx_pass,
       } = responseJson.domain;
 
       state.authReports = {
         spf_pass,
         dkim_pass,
         dmarc_pass,
+        mx_pass,
       };
       state.dnsErrors = dns_errors || {};
 
