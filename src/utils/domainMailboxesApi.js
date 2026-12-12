@@ -1,7 +1,6 @@
 // utils
 import { formatDate1 } from 'src/utils/dates';
-
-// utils
+import { isMainApp } from 'src/utils/applyBranding';
 import {
   getApiCall, postApiCall, putApiCall, deleteApiCall,
 } from 'src/utils/apiRequests';
@@ -143,20 +142,6 @@ export const verifyTrackingUrlByDomainId = async ({ payload }) => {
   }
 };
 
-export const updateDomainDetailsById = async ({ domainId, payload }) => {
-  try {
-    const response = await putApiCall({
-      payload,
-      includeWorkspace: true,
-      endpoint: `/domains/${domainId}/details`,
-    });
-
-    return response;
-  } catch (error) {
-    throw new Error(error);
-  }
-};
-
 export const connectOutlookAccount = async (redirectUrl) => {
   try {
     const response = await getApiCall({
@@ -198,9 +183,12 @@ export const connectNewLinkedInAccount = async (redirectUrl) => {
 
 export const reconnectLinkedInAccount = async ({ linkedInId, redirectUrl }) => {
   try {
+    const isPrimaryApp = isMainApp();
+    const isWlClient = !isPrimaryApp;
+
     const response = await getApiCall({
       includeWorkspace: true,
-      endpoint: `/connected-accounts/linkedin/${linkedInId}/reconnect?redirect_uri=${redirectUrl}`,
+      endpoint: `/connected-accounts/linkedin/${linkedInId}/reconnect?redirect_uri=${redirectUrl}&is_wl_client=${isWlClient}`,
     });
 
     return await handleOAuthFlow(response.auth_url);
@@ -293,6 +281,20 @@ export const updateMailboxById = async (mailboxId, payload) => {
       includeWorkspace: true,
       endpoint: `/mailboxes/${mailboxId}`,
       payload,
+    });
+
+    return response;
+  } catch (error) {
+    throw new Error(error);
+  }
+};
+
+export const updateDomainDetailsById = async ({ domainId, payload }) => {
+  try {
+    const response = await putApiCall({
+      payload,
+      includeWorkspace: true,
+      endpoint: `/domains/${domainId}/details`,
     });
 
     return response;

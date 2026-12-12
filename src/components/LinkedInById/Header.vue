@@ -97,6 +97,16 @@
       <div
         class="linkedin-id-right-section"
       >
+        <ConnectionStatus
+          v-if="accountByJson.status"
+          :status="accountByJson.status"
+          :tooltipText="accountByJson.disconnect_reason?.error_message || ''"
+          :clickable="canReconnect && !isReadOnly"
+          hoverLabel="Click to Reconnect"
+          :loading="isReconnecting"
+          @click="canReconnect && !isReadOnly && $emit('reconnectAccount')"
+        />
+
         <DropdownOptionsButton
           :disable="isReadOnly"
         >
@@ -104,6 +114,7 @@
             <LinkedInMoreOptions
               :tableRow="accountByJson"
 
+              @reconnectAccount="$emit('reconnectAccount')"
               @deleteAccount="$emit('deleteAccount')"
               @editSendingLimits="$emit('editSendingLimits')"
               @updateProxySettings="$emit('updateProxySettings')"
@@ -152,11 +163,15 @@ import {
 
 // Components
 import AppTooltip from 'components/General/AppTooltip.vue';
+import ConnectionStatus from 'components/ConnectedAccounts/ConnectionStatus.vue';
 import LinkedInMoreOptions from 'components/Menu/LinkedInMoreOptions.vue';
 import DropdownOptionsButton from 'components/Buttons/DropdownOptionsButton.vue';
 
 // composables
 import { usePermissions } from 'src/composables/usePermissions';
+
+// constants
+import { CONNECTED_ACCOUNT_STATUS } from 'src/boot/campaign-constants';
 
 export default defineComponent({
   name: 'LinkedInByIdHeader',
@@ -165,6 +180,7 @@ export default defineComponent({
 
   components: {
     AppTooltip,
+    ConnectionStatus,
     LinkedInMoreOptions,
     DropdownOptionsButton,
   },
@@ -178,6 +194,10 @@ export default defineComponent({
       type: Boolean,
       default: false,
     },
+    isReconnecting: {
+      type: Boolean,
+      default: false,
+    },
   },
 
   setup(props) {
@@ -186,6 +206,10 @@ export default defineComponent({
 
     // computed
     const returnRouteLink = computed(() => '/outreach/linkedin/accounts');
+
+    const canReconnect = computed(() => Boolean(
+      CONNECTED_ACCOUNT_STATUS[props.accountByJson?.status]?.canReconnect,
+    ));
 
     const userInitial = computed(() => {
       const name = props.accountByJson?.name || '';
@@ -209,6 +233,7 @@ export default defineComponent({
     return {
       // computed
       isReadOnly,
+      canReconnect,
       userInitial,
       currentTabLabel,
       returnRouteLink,

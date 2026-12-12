@@ -28,10 +28,13 @@
 // vue
 import { defineComponent, computed } from 'vue';
 
+// constants
+import { CONNECTED_ACCOUNT_STATUS } from 'src/boot/campaign-constants';
+
 export default defineComponent({
   name: 'LinkedInMoreOptions',
 
-  emits: ['editSendingLimits', 'updateProxySettings', 'deleteAccount'],
+  emits: ['reconnectAccount', 'editSendingLimits', 'updateProxySettings', 'deleteAccount'],
 
   props: {
     tableRow: {
@@ -43,8 +46,22 @@ export default defineComponent({
 
   setup(props, { emit }) {
     // computed
+    const canReconnect = computed(
+      () => Boolean(CONNECTED_ACCOUNT_STATUS[props.tableRow?.status]?.canReconnect),
+    );
+
     const profileActions = computed(() => {
-      const availableActions = [
+      const availableActions = [];
+
+      if (canReconnect.value) {
+        availableActions.push({
+          icon: 'reload',
+          label: 'Reconnect Account',
+          emitValue: 'reconnectAccount',
+        });
+      }
+
+      availableActions.push(
         {
           icon: 'edit',
           label: 'Update Sending Limits',
@@ -61,7 +78,7 @@ export default defineComponent({
           label: 'Delete Account',
           emitValue: 'deleteAccount',
         },
-      ];
+      );
 
       return availableActions;
     });

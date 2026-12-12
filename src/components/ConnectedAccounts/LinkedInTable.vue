@@ -308,6 +308,7 @@
                     <LinkedInMoreOptions
                       :tableRow="props.row"
 
+                      @reconnectAccount="onReconnectLinkedInAccount"
                       @editSendingLimits="editSendingLimits"
                       @updateProxySettings="updateProxySettings"
                       @deleteAccount="deleteLinkedInAccount"
@@ -333,9 +334,17 @@
               :to="`/outreach/linkedin/${props.row.id}`"
               class="account-route-link"
             >
-              <!--  -->
               <ConnectionStatus
                 :status="props.row.status"
+                :tooltipText="props.row.disconnect_reason?.error_message || ''"
+                :clickable="canReconnectAccount(props.row.status) && !isReadOnly"
+                hoverLabel="Click to Reconnect"
+                :loading="loaders.reconnectingAccountId === props.row.id"
+                @click.stop.prevent="
+                  canReconnectAccount(props.row.status)
+                  && !isReadOnly
+                  && onReconnectLinkedInAccount(props.row)
+                "
               />
             </router-link>
           </q-td>
@@ -517,13 +526,17 @@ import LinkedInProxySettings from 'components/ConnectedAccounts/Modals/LinkedInP
 // utils
 import { getApiCall } from 'src/utils/apiRequests';
 import { getNumeralAmount } from 'src/utils/numbers';
-import { connectNewLinkedInAccount } from 'src/utils/domainMailboxesApi.js';
+import {
+  connectNewLinkedInAccount,
+  reconnectLinkedInAccount,
+} from 'src/utils/domainMailboxesApi.js';
 
 // Import the pinia store
 import { useUserPreferencesStore } from 'src/stores/userPreferences';
 
 // constants
 import { DEFAULT_TABLE_PAGINATION } from 'boot/constants';
+import { CONNECTED_ACCOUNT_STATUS } from 'src/boot/campaign-constants';
 
 export default defineComponent({
   name: 'LinkedInTable',
@@ -578,6 +591,7 @@ export default defineComponent({
       loaders: {
         isFetchApi: false,
         isConnectApi: false,
+        reconnectingAccountId: null,
       },
 
       tableState: {
@@ -928,6 +942,39 @@ export default defineComponent({
       }
     };
 
+    const canReconnectAccount = (status) => Boolean(
+      CONNECTED_ACCOUNT_STATUS[status]?.canReconnect,
+    );
+
+    const onReconnectLinkedInAccount = async (linkedInJson) => {
+      if (!linkedInJson?.id || isReadOnly.value) return;
+
+      try {
+        state.loaders.reconnectingAccountId = linkedInJson.id;
+
+        const currentOrigin = window.location.origin;
+        const redirectUrl = encodeURIComponent(`${currentOrigin}/outreach/linkedin/accounts`);
+
+        await reconnectLinkedInAccount({
+          linkedInId: linkedInJson.id,
+          redirectUrl,
+        });
+
+        appContext.config.globalProperties.$toast({
+          message: 'Account reconnected successfully.',
+        });
+
+        onFetchLinkedInRecords();
+      } catch (error) {
+        appContext.config.globalProperties.$toast({
+          warning: true,
+          message: error.message,
+        });
+      } finally {
+        state.loaders.reconnectingAccountId = null;
+      }
+    };
+
     // lifecycle hook
     onMounted(() => {
       const {
@@ -1006,6 +1053,8 @@ export default defineComponent({
       onFetchLinkedInRecords,
       onUpdateVisibleColumns,
       onConnectLinkedInAccount,
+      onReconnectLinkedInAccount,
+      canReconnectAccount,
       onDeleteLinkedInAccount,
     };
   },

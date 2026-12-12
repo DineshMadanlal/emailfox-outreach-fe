@@ -1035,6 +1035,13 @@ export const CONNECTED_ACCOUNT_STATUS = {
     canReconnect: true,
   },
 
+  RECONNECT: {
+    label: 'Reconnect Required',
+    value: 'RECONNECT',
+    color: 'warning',
+    canReconnect: true,
+  },
+
   ERROR: {
     label: 'Error',
     value: 'ERROR',

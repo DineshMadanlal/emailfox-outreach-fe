@@ -65,7 +65,9 @@
 
       :accountByJson="accountByJson"
       :isPageScrolled="isPageScrolled"
+      :isReconnecting="loaders.isReconnecting"
 
+      @reconnectAccount="onReconnectAccount"
       @deleteAccount="modals.showDeleteLinkedIn = true"
       @editSendingLimits="modals.showLinkedInLimits = true"
       @updateProxySettings="modals.showLinkedInProxySettings = true"
@@ -107,6 +109,7 @@ import { useUserPreferencesStore } from 'src/stores/userPreferences';
 // utils
 import { convertStringToNumber } from 'src/utils/numbers';
 import { getLinkedInAccountById } from 'src/utils/connectedAccountsApi';
+import { reconnectLinkedInAccount } from 'src/utils/domainMailboxesApi';
 
 // Components
 import ApiLoader from 'src/components/General/ApiLoader.vue';
@@ -147,6 +150,7 @@ export default defineComponent({
 
       loaders: {
         fetchApi: false,
+        isReconnecting: false,
       },
 
       modals: {
@@ -211,6 +215,35 @@ export default defineComponent({
       $router.push('/outreach/linkedin/accounts');
     };
 
+    const onReconnectAccount = async () => {
+      if (!accountId.value) return;
+
+      try {
+        state.loaders.isReconnecting = true;
+
+        const currentOrigin = window.location.origin;
+        const redirectUrl = encodeURIComponent(`${currentOrigin}/outreach/linkedin/accounts`);
+
+        await reconnectLinkedInAccount({
+          linkedInId: accountId.value,
+          redirectUrl,
+        });
+
+        appContext.config.globalProperties.$toast({
+          message: 'Account reconnected successfully.',
+        });
+
+        await makeApiCallOnMounted();
+      } catch (error) {
+        appContext.config.globalProperties.$toast({
+          warning: true,
+          message: error.message,
+        });
+      } finally {
+        state.loaders.isReconnecting = false;
+      }
+    };
+
     onMounted(() => {
       const {
         tableData,
@@ -238,6 +271,7 @@ export default defineComponent({
       showApiLoader,
 
       // methods
+      onReconnectAccount,
       onVisibilityChange,
       onUpdateAccountByIdJson,
       onSuccessfulDeleteAccount,
