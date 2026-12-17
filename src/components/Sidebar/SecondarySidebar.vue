@@ -465,6 +465,13 @@ export default defineComponent({
           isActive: activeRoutePath.value.includes('/settings/warmup-profiles'),
         },
         {
+          name: 'WarmupIdentifiers',
+          icon: 'flag',
+          label: 'Warmup Identifiers',
+          route: '/settings/warmup-identifiers',
+          isActive: activeRoutePath.value.includes('/settings/warmup-identifiers'),
+        },
+        {
           name: 'SendingSchedule',
           icon: 'seq-schedule',
           label: 'Sending Schedule',

@@ -13,6 +13,25 @@
 
       @reloadApiCalls="$emit('reloadApiCalls')"
     />
+
+    <!-- Warmup Identifiers Banner -->
+    <div
+      v-if="canAccessSettings"
+      class="warmup-identifiers-banner"
+    >
+      <p class="banner-description-text">
+        Use warmup identifiers to create filters in Gmail, Outlook, or other email providers
+        and automatically archive or delete warmup emails.
+      </p>
+
+      <router-link
+        to="/settings/warmup-identifiers"
+        class="view-identifiers-link"
+      >
+        View Warmup Identifiers
+      </router-link>
+    </div>
+
     <WarmupStats
       :mailboxByJson="mailboxByJson"
     />
@@ -38,6 +57,9 @@
 <script>
 // vue
 import { defineComponent } from 'vue';
+
+// composables
+import { usePermissions } from 'src/composables/usePermissions';
 
 // Components
 import WarmupStats from 'components/Warmup/WarmupStats.vue';
@@ -73,7 +95,11 @@ export default defineComponent({
   },
 
   setup() {
-    return {};
+    const { canAccessSettings } = usePermissions();
+
+    return {
+      canAccessSettings,
+    };
   },
 });
 </script>
@@ -88,6 +114,45 @@ export default defineComponent({
   // xs max
   @media (max-width: $breakpoint-xs-max) {
     gap: 16px;
+  }
+
+  .warmup-identifiers-banner {
+    width: 100%;
+    max-width: 787px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 14px 16px;
+    border-radius: 6px;
+    background-color: rgba($color: var(--grey-50-rgb), $alpha: 0.45);
+    border: 1px solid $grey-50;
+
+    @media (max-width: $breakpoint-xs-max) {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .banner-description-text {
+      color: $grey-800;
+      font-size: 13px;
+      line-height: 18px;
+      margin: 0;
+    }
+
+    .view-identifiers-link {
+      color: $primary;
+      font-size: 13px;
+      font-weight: 500;
+      text-decoration: none;
+      white-space: nowrap;
+      flex-shrink: 0;
+
+      &:hover {
+        text-decoration: underline;
+      }
+    }
   }
 
   .mailbox-health-esp-container {

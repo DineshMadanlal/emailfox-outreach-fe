@@ -250,3 +250,29 @@ export const verifyUnblockWarmupOtp = async ({ mailboxId, otp }) => {
     throw new Error(error);
   }
 };
+
+export const getWarmupIdentifiers = async () => {
+  try {
+    const response = await getApiCall({
+      includeWorkspace: true,
+      endpoint: '/warmup/identifiers',
+    });
+
+    return response;
+  } catch (error) {
+    throw new Error(error);
+  }
+};
+
+export const regenerateWarmupIdentifiers = async () => {
+  try {
+    const response = await putApiCall({
+      includeWorkspace: true,
+      endpoint: '/warmup/identifiers',
+    });
+
+    return response;
+  } catch (error) {
+    throw new Error(error);
+  }
+};

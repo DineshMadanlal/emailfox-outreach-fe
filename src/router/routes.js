@@ -476,6 +476,11 @@ const routes = [
             component: () => import('pages/WorkspaceSettings/WarmupProfiles.vue'),
             meta: { requiresAuth: true },
           },
+          {
+            path: 'warmup-identifiers',
+            component: () => import('pages/WorkspaceSettings/WarmupIdentifiers.vue'),
+            meta: { requiresAuth: true },
+          },
           // webhooks
           {
             path: 'webhooks',
